@@ -1,5 +1,5 @@
 {
-  description = "Dev shell providing Bun";
+  description = "Dev shell for the Pebble UPLC-CAPE submissions";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -9,15 +9,10 @@
   outputs = { self, nixpkgs, flake-utils, ... }:
     flake-utils.lib.eachDefaultSystem (system:
       let
-        pkgs = import nixpkgs {
-          inherit system;
-          config = {
-            allowUnfree = true;
-          };
-        };
+        pkgs = nixpkgs.legacyPackages.${system};
       in {
         devShells.default = pkgs.mkShell {
-          packages = with pkgs; [ bun nodejs_22 git pkg-config openssl aiken ];
+          packages = with pkgs; [ bun nodejs_26 git aiken ];
 
           shellHook = ''
             echo "Entering Bun + Node dev shell for ${system}"

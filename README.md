@@ -9,7 +9,7 @@ This repository hosts [Pebble](https://github.com/HarmonicLabs/pebble) submissio
   - `factorial_naive_recursion/`: Naive recursive Factorial implementation.
   - `factorial/`: Iterative Factorial implementation (the open-optimization `factorial` scenario).
   - `fibonacci/`: Iterative Fibonacci implementation (the open-optimization `fibonacci` scenario).
-- `third_party/pebble/LICENSE`: the Apache-2.0 license of HarmonicLabs/pebble, which covers `benchmarks/factorial/factorial.pebble` and `benchmarks/fibonacci/fibonacci.pebble`. Both are Michele Nuzzi's `examples/uplc-cape/src` files from HarmonicLabs/pebble at `v0.5.0`, copied unchanged.
+- `third_party/pebble/LICENSE`: the Apache-2.0 license of HarmonicLabs/pebble, which covers `benchmarks/factorial/factorial.pebble` and `benchmarks/fibonacci/fibonacci.pebble`. Both are Michele Nuzzi's `examples/uplc-cape/src` files from HarmonicLabs/pebble, copied unchanged. They are the same at `v0.5.0` and `v0.6.0`.
 - `flake.nix`: Nix flake defining the development environment.
 - `package.json`: Node.js project configuration and build scripts.
 
@@ -27,7 +27,7 @@ This repository hosts [Pebble](https://github.com/HarmonicLabs/pebble) submissio
 
    This provides `bun`, `nodejs`, `aiken`, and other necessary tools.
 
-2. Install project dependencies (including the Pebble CLI, pinned to 0.5.0):
+2. Install project dependencies (including the Pebble CLI, pinned to 0.6.0):
 
    ```bash
    bun install

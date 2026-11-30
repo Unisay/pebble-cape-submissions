@@ -124,8 +124,9 @@ Based on other CAPE submissions:
 
 UPLC-CAPE pins each Pebble row to a commit of this repository and names a branch in the row's `source/README.md`. Each compiler version has a long-lived branch named `pebble-<version>`:
 
-- `main`: the latest compiler version, currently 0.5.0.
-- `pebble-0.5.0`: the branch the 0.5.0 rows name. It has the same history as `main` until `main` moves to the next version.
+- `main`: the latest compiler version, currently 0.6.0.
+- `pebble-0.6.0`: the branch the 0.6.0 rows name. It has the same history as `main` until `main` moves to the next version.
+- `pebble-0.5.0`: frozen at 0.5.0. It contains both 0.5.0 pins, `b13c02e8` (the two `*_naive_recursion` rows) and `ac5e4f9c` (`factorial` and `fibonacci`). Its `*_naive_recursion` scripts convert flat to text with `aiken uplc decode` from Aiken 1.1.19.
 - `pebble-0.4.4`: frozen at 0.4.4. It contains both 0.4.4 pins, `f8fad765` (fibonacci) and `22089ad1` (factorial).
 - `pebble-0.1.2`: frozen at 0.1.2. It contains both 0.1.2 pins, `ebb35dbe` (fibonacci) and `a906d905` (factorial). It still converts flat to text with `scripts/flat-to-uplc.js`, whose output has trailing commas.
 
@@ -135,8 +136,8 @@ To bump the compiler, do the bump on a feature branch, fast-forward `main` to it
 
 ## Key Dependencies
 
-- `@harmoniclabs/pebble-cli` (v0.5.0, pinned exactly) - Pebble to UPLC compiler. Its output cases on built-in `Bool`, which needs protocol version 11 (van Rossem); `aiken uplc eval` cannot run it
-- `aiken` (v1.1.19) - Cardano smart contract platform providing UPLC tools
+- `@harmoniclabs/pebble-cli` (v0.6.0, pinned exactly) - Pebble to UPLC compiler. Its output cases on built-in `Bool`, which needs protocol version 11 (van Rossem); `aiken uplc eval` cannot run it
+- `aiken` (v1.1.24) - Cardano smart contract platform providing UPLC tools
 - Bun runtime for fast package management and script execution
 - Nix flake for reproducible development environment
 
