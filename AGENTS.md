@@ -42,7 +42,7 @@ Each compilation script performs two steps, both with the locked Pebble CLI:
    ```bash
    pebble export --function-name <fn> --entry benchmarks/{scenario}/{scenario}.pebble -o benchmarks/{scenario}/{scenario}.flat
    ```
-   Pebble 0.6.0 writes the program to the `-o` path, with a source map next to it (`{scenario}.flat.map`, gitignored). It also writes both files to `./out/`. Pebble 0.5.0 and older copied `out/out.flat` to the `-o` path before writing it (fixed in 0.6.0, per the upstream changelog), so `-o` got the previous build's program; the scripts on the older branches copy `out/out.flat` themselves after `pebble export`.
+   Pebble 0.6.0 writes the program to the `-o` path, with a source map next to it (`{scenario}.flat.map`, gitignored). It also writes both files to `./out/`. Do not rely on `-o` with Pebble 0.5.0 or older: the compiler started writing `out/out.flat` without waiting for it, and the CLI copied that file to the `-o` path at once. The copy could get the previous build's program, a partly written file, or fail on a clean checkout; 0.6.0 waits for both writes. The scripts on the older branches copy `out/out.flat` themselves after `pebble export` exits.
 
 2. **Flat → UPLC**: Convert binary to textual UPLC
    ```bash
@@ -55,9 +55,13 @@ Each compilation script performs two steps, both with the locked Pebble CLI:
 ### Compilation Pipeline
 
 ```
-.pebble source → pebble export → .flat binary → pebble uplc pretty --canonical → .uplc textual
-                                    ↓
-                            UPLC-CAPE execution
+.pebble source
+    ↓ pebble export
+.flat binary (gitignored)
+    ↓ pebble uplc pretty --canonical
+.uplc textual (committed)
+    ↓
+UPLC-CAPE execution
 ```
 
 **Output formats:**
