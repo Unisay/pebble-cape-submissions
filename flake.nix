@@ -12,13 +12,12 @@
         pkgs = nixpkgs.legacyPackages.${system};
       in {
         devShells.default = pkgs.mkShell {
-          packages = with pkgs; [ bun nodejs_26 git aiken ];
+          packages = with pkgs; [ bun nodejs_26 git ];
 
           shellHook = ''
             echo "Entering Bun + Node dev shell for ${system}"
             bun --version
             node --version
-            aiken --version
           '';
         };
       });

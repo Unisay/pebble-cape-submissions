@@ -25,7 +25,7 @@ This repository hosts [Pebble](https://github.com/HarmonicLabs/pebble) submissio
    nix develop
    ```
 
-   This provides `bun`, `nodejs`, `aiken`, and other necessary tools.
+   This provides `bun`, `nodejs` and `git`.
 
 2. Install project dependencies (including the Pebble CLI, pinned to 0.6.0):
 
@@ -47,7 +47,9 @@ This will generate `.uplc` files (textual UPLC format) in the respective benchma
 - `benchmarks/factorial/factorial.uplc`
 - `benchmarks/fibonacci/fibonacci.uplc`
 
-Note: `.flat` files (binary format) are generated as intermediate build artifacts but are not committed (excluded via `.gitignore`).
+Note: `.flat` files (binary format) and their `.flat.map` source maps are generated as intermediate build artifacts but are not committed (excluded via `.gitignore`).
+
+Each script compiles with `pebble export -o` and converts flat to text with `pebble uplc pretty --canonical`. The build needs no other tool.
 
 You can also compile them individually:
 
@@ -71,4 +73,4 @@ bun run clean
 
 ## Protocol Version
 
-Pebble 0.4.4 and 0.5.0 compile `if` to a `case` on the built-in `Bool` that `lessThanInteger` returns. Casing on built-in types needs protocol version 11 (van Rossem), so the UPLC runs only on an evaluator that supports it, such as the one in UPLC-CAPE. `aiken uplc eval` from Aiken 1.1.19 rejects it with `attempted to case a non-const`. The `*_naive_recursion` scripts use Aiken only for `aiken uplc decode`, which is not affected by that. The `factorial` and `fibonacci` scripts convert with `pebble uplc pretty --canonical` instead: Aiken 1.1.19 `uplc decode` prints some `constr` fields of `fibonacci` without separating spaces, so its text does not parse back to the same program.
+Pebble 0.4.4 and later compile `if` to a `case` on the built-in `Bool` that `lessThanInteger` returns. Casing on built-in types needs protocol version 11 (van Rossem), so the UPLC runs only on an evaluator that supports it, such as the one in UPLC-CAPE. `aiken uplc eval` from Aiken 1.1.19 rejects it with `attempted to case a non-const`; Aiken 1.1.24 runs it.

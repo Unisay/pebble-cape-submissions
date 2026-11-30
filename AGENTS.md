@@ -11,7 +11,7 @@ This is a benchmark submission repository for the [UPLC-CAPE benchmark](https://
 ### Setup
 
 ```bash
-# Enter Nix development shell (provides bun, nodejs, git, aiken)
+# Enter Nix development shell (provides bun, nodejs, git)
 nix develop
 
 # Install dependencies including Pebble CLI
@@ -36,31 +36,26 @@ bun run clean
 
 ### Build Pipeline
 
-Each compilation script performs three steps:
+Each compilation script performs two steps, both with the locked Pebble CLI:
 
 1. **Pebble → Flat**: Compile Pebble source to UPLC Flat binary format
    ```bash
-   pebble export --function-name <fn> --entry <input.pebble>
+   pebble export --function-name <fn> --entry benchmarks/{scenario}/{scenario}.pebble -o benchmarks/{scenario}/{scenario}.flat
    ```
-   Note: Pebble CLI always outputs to `./out/out.flat` regardless of `--output` flag
+   Pebble 0.6.0 writes the program to the `-o` path, with a source map next to it (`{scenario}.flat.map`, gitignored). It also writes both files to `./out/`. Pebble 0.5.0 and older copied `out/out.flat` to the `-o` path before writing it (fixed in 0.6.0, per the upstream changelog), so `-o` got the previous build's program; the scripts on the older branches copy `out/out.flat` themselves after `pebble export`.
 
-2. **Copy Flat**: Copy from Pebble's output location to scenario directory
-   ```bash
-   cp out/out.flat benchmarks/{scenario}/{scenario}.flat
-   ```
-
-3. **Flat → UPLC**: Convert binary to textual UPLC. New scripts use the locked Pebble CLI:
+2. **Flat → UPLC**: Convert binary to textual UPLC
    ```bash
    pebble uplc pretty --canonical -i benchmarks/{scenario}/{scenario}.flat -o benchmarks/{scenario}/{scenario}.uplc
    ```
-   The two `*_naive_recursion` scripts still use `aiken uplc decode`, because the UPLC-CAPE rows pin that output. Do not use `aiken uplc decode` for new benchmarks: Aiken 1.1.19 prints some `constr` fields without separating spaces (for example `(constr 0i_6[ ... ]i_7[ ... ])` in `fibonacci`), and the text no longer parses as the same program.
+   Do not bring back `aiken uplc decode`: Aiken 1.1.19 prints some `constr` fields without separating spaces (for example `(constr 0i_6[ ... ]i_7[ ... ])` in `fibonacci`), and the text no longer parses as the same program. Aiken 1.1.24 fixes this, but one converter for all four benchmarks keeps the text of every CAPE row in one style.
 
 ## Architecture
 
 ### Compilation Pipeline
 
 ```
-.pebble source → Pebble CLI → .flat binary → pebble uplc pretty (aiken uplc decode for *_naive_recursion) → .uplc textual
+.pebble source → pebble export → .flat binary → pebble uplc pretty --canonical → .uplc textual
                                     ↓
                             UPLC-CAPE execution
 ```
@@ -69,7 +64,7 @@ Each compilation script performs three steps:
 - **`.uplc` files**: Textual UPLC in S-expression syntax (primary output, committed to repo)
 - **`.flat` files**: Binary UPLC Flat format (temporary build artifact, gitignored)
 
-**Important**: UPLC-CAPE only uses textual `.uplc` files. The `.flat` files are generated only as an intermediate step because Pebble CLI outputs flat format, which is then converted to textual format using Aiken's `uplc decode` command. Aiken produces standard UPLC S-expression syntax without trailing commas.
+**Important**: UPLC-CAPE only uses textual `.uplc` files. The `.flat` files are generated only as an intermediate step because Pebble CLI outputs flat format, which `pebble uplc pretty --canonical` then converts to textual format.
 
 ### CAPE Naming Conventions
 
@@ -105,7 +100,7 @@ Follow CAPE naming conventions when adding new scenarios:
 
 4. **Add compilation script** to `package.json`:
    ```json
-   "compile:new": "pebble export --function-name fnName --entry benchmarks/{scenario}/{scenario}.pebble && cp out/out.flat benchmarks/{scenario}/{scenario}.flat && pebble uplc pretty --canonical -i benchmarks/{scenario}/{scenario}.flat -o benchmarks/{scenario}/{scenario}.uplc"
+   "compile:new": "pebble export --function-name fnName --entry benchmarks/{scenario}/{scenario}.pebble -o benchmarks/{scenario}/{scenario}.flat && pebble uplc pretty --canonical -i benchmarks/{scenario}/{scenario}.flat -o benchmarks/{scenario}/{scenario}.uplc"
    ```
 
 5. **Update `build` script**: Add `&& bun run compile:new` to build chain
@@ -136,15 +131,16 @@ To bump the compiler, do the bump on a feature branch, fast-forward `main` to it
 
 ## Key Dependencies
 
-- `@harmoniclabs/pebble-cli` (v0.6.0, pinned exactly) - Pebble to UPLC compiler. Its output cases on built-in `Bool`, which needs protocol version 11 (van Rossem); `aiken uplc eval` cannot run it
-- `aiken` (v1.1.24) - Cardano smart contract platform providing UPLC tools
+- `@harmoniclabs/pebble-cli` (v0.6.0, pinned exactly) - Pebble to UPLC compiler, and the flat-to-text converter. Its output cases on built-in `Bool`, which needs protocol version 11 (van Rossem); `aiken uplc eval` 1.1.19 cannot run it, 1.1.24 can
 - Bun runtime for fast package management and script execution
+- Node.js 26 (`nodejs_26`), which runs the `pebble` binary
 - Nix flake for reproducible development environment
 
 ## UPLC Conversion
 
-New benchmarks convert flat to text with `pebble uplc pretty --canonical` (see Build Pipeline). The `*_naive_recursion` scripts use Aiken's `uplc decode`, which:
-- Produces standard UPLC S-expression syntax
-- No trailing commas (compliant with UPLC standards)
-- Outputs in `(program VERSION ...)` format matching CAPE conventions
-- Handles all UPLC constructs: lambdas, applications, builtins, constants, etc.
+All four benchmarks convert flat to text with `pebble uplc pretty --canonical` (see Build Pipeline). Its output:
+- Is the UPLC concrete syntax that plutus-core parses, in `(program VERSION ...)` form
+- Names each variable by its binding depth: `a` for the outermost `lam`, `b` for the next one inside it, and so on, so sibling lambdas reuse names
+- Encodes back to the same flat bytes (checked with `aiken uplc encode` from Aiken 1.1.24 for all four 0.6.0 programs)
+
+To compare two builds, compare the `.flat` bytes. The text is not a reliable comparison across converters: UPLC-CAPE's `pretty-uplc` formatter keeps the variable names, so the same program printed by Aiken (`i_0`) and by Pebble (`a`) formats differently.

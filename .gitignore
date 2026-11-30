@@ -4,6 +4,7 @@ bun.lockb
 
 # Build artifacts
 *.flat
+*.flat.map
 out/
 
 # Nix build outputs
