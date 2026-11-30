@@ -4,7 +4,7 @@ This file provides guidance to coding agents (Claude Code, Codex) when working w
 
 ## Project Overview
 
-This is a benchmark submission repository for the [UPLC-CAPE benchmark](https://github.com/IntersectMBO/UPLC-CAPE) using the [Pebble programming language](https://github.com/HarmonicLabs/pebble). Pebble is a TypeScript-like language that compiles to UPLC (Untyped Plutus Core) for Cardano smart contracts. The benchmarks are intentionally simple recursive implementations without optimizations to test raw UPLC performance.
+This is a benchmark submission repository for the [UPLC-CAPE benchmark](https://github.com/IntersectMBO/UPLC-CAPE) using the [Pebble programming language](https://github.com/HarmonicLabs/pebble). Pebble is a TypeScript-like language that compiles to UPLC (Untyped Plutus Core) for Cardano smart contracts. The `*_naive_recursion` benchmarks are intentionally simple recursive implementations without optimizations to test raw UPLC performance; `factorial` and `fibonacci` are the open-optimization scenarios and use iterative loops.
 
 ## Development Commands
 
@@ -27,6 +27,8 @@ bun run build
 # Build individual benchmarks
 bun run compile:fib     # fibonacci_naive_recursion.pebble → .flat + .uplc
 bun run compile:fact    # factorial_naive_recursion.pebble → .flat + .uplc
+bun run compile:factorial  # factorial.pebble → .flat + .uplc
+bun run compile:fibonacci  # fibonacci.pebble → .flat + .uplc
 
 # Clean generated files
 bun run clean
@@ -47,17 +49,18 @@ Each compilation script performs three steps:
    cp out/out.flat benchmarks/{scenario}/{scenario}.flat
    ```
 
-3. **Flat → UPLC**: Convert binary to textual UPLC representation using Aiken
+3. **Flat → UPLC**: Convert binary to textual UPLC. New scripts use the locked Pebble CLI:
    ```bash
-   aiken uplc decode benchmarks/{scenario}/{scenario}.flat > benchmarks/{scenario}/{scenario}.uplc
+   pebble uplc pretty --canonical -i benchmarks/{scenario}/{scenario}.flat -o benchmarks/{scenario}/{scenario}.uplc
    ```
+   The two `*_naive_recursion` scripts still use `aiken uplc decode`, because the UPLC-CAPE rows pin that output. Do not use `aiken uplc decode` for new benchmarks: Aiken 1.1.19 prints some `constr` fields without separating spaces (for example `(constr 0i_6[ ... ]i_7[ ... ])` in `fibonacci`), and the text no longer parses as the same program.
 
 ## Architecture
 
 ### Compilation Pipeline
 
 ```
-.pebble source → Pebble CLI → .flat binary → aiken uplc decode → .uplc textual
+.pebble source → Pebble CLI → .flat binary → pebble uplc pretty (aiken uplc decode for *_naive_recursion) → .uplc textual
                                     ↓
                             UPLC-CAPE execution
 ```
@@ -80,7 +83,7 @@ Benchmarks follow CAPE repository conventions:
 - **Syntax**: TypeScript-like with type annotations
 - **Types**: `int`, function return types required
 - **Functions**: Standard function syntax with typed parameters
-- **Benchmarks**: Naive recursive implementations (no memoization or tail-call optimization)
+- **Benchmarks**: naive recursive implementations (no memoization or tail-call optimization) in `*_naive_recursion`; iterative loops in `factorial` and `fibonacci`
 
 Example:
 ```pebble
@@ -102,7 +105,7 @@ Follow CAPE naming conventions when adding new scenarios:
 
 4. **Add compilation script** to `package.json`:
    ```json
-   "compile:new": "pebble export --function-name fnName --entry benchmarks/{scenario}/{scenario}.pebble && cp out/out.flat benchmarks/{scenario}/{scenario}.flat && aiken uplc decode benchmarks/{scenario}/{scenario}.flat > benchmarks/{scenario}/{scenario}.uplc"
+   "compile:new": "pebble export --function-name fnName --entry benchmarks/{scenario}/{scenario}.pebble && cp out/out.flat benchmarks/{scenario}/{scenario}.flat && pebble uplc pretty --canonical -i benchmarks/{scenario}/{scenario}.flat -o benchmarks/{scenario}/{scenario}.uplc"
    ```
 
 5. **Update `build` script**: Add `&& bun run compile:new` to build chain
@@ -139,7 +142,7 @@ To bump the compiler, do the bump on a feature branch, fast-forward `main` to it
 
 ## UPLC Conversion
 
-The build pipeline uses Aiken's `uplc decode` command to convert UPLC Flat binary format to textual representation:
+New benchmarks convert flat to text with `pebble uplc pretty --canonical` (see Build Pipeline). The `*_naive_recursion` scripts use Aiken's `uplc decode`, which:
 - Produces standard UPLC S-expression syntax
 - No trailing commas (compliant with UPLC standards)
 - Outputs in `(program VERSION ...)` format matching CAPE conventions
